@@ -1,0 +1,6 @@
+{
+  "name": "A3 Speed 200S",
+  "description": "Calculateur de consommation matières et palettes STANDARD / EURO pour la ligne A3 Speed 200S, fidèle aux formules exactes du fichier CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

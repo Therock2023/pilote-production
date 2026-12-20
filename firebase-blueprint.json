@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "ProductionRecord": {
+      "title": "ProductionRecord",
+      "description": "Private per-user production calculation run synced across the operator's devices with shift and pilot traceability (no account PII).",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Fixed workspace scope identifier.",
+          "enum": ["copag-production"]
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns and can view this record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "machine": {
+          "type": "string",
+          "description": "Machine name (e.g. A3 SPEED 1L).",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "product": {
+          "type": "string",
+          "description": "Product format name for multi-product machines, or empty string.",
+          "maxLength": 80
+        },
+        "shift": {
+          "type": "string",
+          "description": "Production shift identifier.",
+          "enum": ["Matin", "Après-midi", "Nuit"]
+        },
+        "operator": {
+          "type": "string",
+          "description": "Pilot/operator name or badge ID printed on the ticket.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dateIso": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD used for history filtering.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Localized French timestamp displayed on tickets.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "selectedTypes": {
+          "type": "array",
+          "description": "Selected pallet formats (standard, euro, or both)."
+        },
+        "entries": {
+          "type": "object",
+          "description": "Quantity inputs (pallets, perte, fraction) keyed by pallet type."
+        },
+        "totals": {
+          "type": "object",
+          "description": "Calculated total fabricated units keyed by pallet type."
+        },
+        "lines": {
+          "type": "object",
+          "description": "Snapshot of calculated material consumption lines keyed by pallet type."
+        },
+        "createdAtMs": {
+          "type": "number",
+          "description": "Epoch milliseconds for chronological sorting."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp written on creation."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "ownerId",
+        "machine",
+        "product",
+        "shift",
+        "operator",
+        "dateIso",
+        "dateLabel",
+        "selectedTypes",
+        "entries",
+        "totals",
+        "lines",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private pilot profile storing the operator's chosen pilot display name (no email or phone PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pilotName": {
+          "type": "string",
+          "description": "Pilot name chosen by the operator on first launch and displayed in the app and tickets.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp written on create or update."
+        }
+      },
+      "required": ["ownerId", "pilotName", "updatedAt"]
+    },
+    "MachineCatalog": {
+      "title": "MachineCatalog",
+      "description": "Shared editable catalog of machines, pallet capacities, and material consumption rates.",
+      "type": "object",
+      "properties": {
+        "machines": {
+          "type": "object",
+          "description": "Map of machine names to their configuration (pallet capacities, types, materials, optional product variants)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who last updated the catalog.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByLabel": {
+          "type": "string",
+          "description": "Non-PII editor label (pilot name).",
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp written on update."
+        }
+      },
+      "required": ["machines", "updatedByUid", "updatedByLabel", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/productions/{productionId}": {
+      "schema": { "$ref": "#/entities/ProductionRecord" },
+      "description": "Private per-user production runs strictly scoped to ownerId == request.auth.uid."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private pilot profile storing each user's pilotName."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/MachineCatalog" },
+      "description": "Shared machine and rate catalog stored at document ID 'machineCatalog'."
+    }
+  }
+}

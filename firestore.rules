@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProductionRecord(data) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'ownerId',
+          'machine',
+          'product',
+          'shift',
+          'operator',
+          'dateIso',
+          'dateLabel',
+          'selectedTypes',
+          'entries',
+          'totals',
+          'lines',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'ownerId',
+          'machine',
+          'product',
+          'shift',
+          'operator',
+          'dateIso',
+          'dateLabel',
+          'selectedTypes',
+          'entries',
+          'totals',
+          'lines',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.workspaceId == 'copag-production'
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.machine is string
+        && data.machine.size() >= 1
+        && data.machine.size() <= 80
+        && data.product is string
+        && data.product.size() <= 80
+        && data.shift is string
+        && data.shift in ['Matin', 'Après-midi', 'Nuit']
+        && data.operator is string
+        && data.operator.size() >= 1
+        && data.operator.size() <= 80
+        && data.dateIso is string
+        && data.dateIso.size() == 10
+        && data.dateIso.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.dateLabel is string
+        && data.dateLabel.size() >= 1
+        && data.dateLabel.size() <= 40
+        && data.selectedTypes is list
+        && data.selectedTypes.size() >= 1
+        && data.selectedTypes.size() <= 2
+        && data.selectedTypes.hasOnly(['standard', 'euro'])
+        && data.selectedTypes[0] is string
+        && data.entries is map
+        && data.entries.size() >= 1
+        && data.entries.size() <= 2
+        && data.entries.keys().hasOnly(['standard', 'euro'])
+        && data.totals is map
+        && data.totals.size() >= 1
+        && data.totals.size() <= 2
+        && data.totals.keys().hasOnly(['standard', 'euro'])
+        && data.lines is map
+        && data.lines.size() >= 1
+        && data.lines.size() <= 2
+        && data.lines.keys().hasOnly(['standard', 'euro'])
+        && data.createdAtMs is number
+        && data.createdAtMs > 0
+        && data.createdAt == request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'pilotName',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'pilotName',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.pilotName is string
+        && data.pilotName.size() >= 1
+        && data.pilotName.size() <= 80
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMachineCatalog(data) {
+      return data.keys().hasAll([
+          'machines',
+          'updatedByUid',
+          'updatedByLabel',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'machines',
+          'updatedByUid',
+          'updatedByLabel',
+          'updatedAt'
+        ])
+        && data.machines is map
+        && data.machines.size() >= 1
+        && data.machines.size() <= 40
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && isValidId(data.updatedByUid)
+        && data.updatedByLabel is string
+        && data.updatedByLabel.size() <= 80
+        && data.updatedAt == request.time;
+    }
+
+    // --- Startup connectivity check ---
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Private per-user production history (no account PII) ---
+    match /productions/{productionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(productionId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(productionId)
+        && isValidProductionRecord(incoming());
+
+      // Saved production tickets are immutable records
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(productionId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Private pilot profile (owner only) ---
+    match /users/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming());
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pilotName',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Shared editable machine & material rate catalog ---
+    match /settings/{settingId} {
+      allow get: if isVerifiedUser()
+        && settingId == 'machineCatalog';
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && settingId == 'machineCatalog'
+        && isValidMachineCatalog(incoming());
+
+      allow update: if isVerifiedUser()
+        && settingId == 'machineCatalog'
+        && isValidMachineCatalog(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'machines',
+          'updatedByUid',
+          'updatedByLabel',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

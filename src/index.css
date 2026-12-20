@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", Arial, sans-serif;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", Arial, sans-serif;
+
+  --color-pilot-bg: #e8f0f9;
+  --color-pilot-card: #ffffff;
+  --color-pilot-ink: #102a4c;
+  --color-pilot-muted: #5d6b78;
+  --color-pilot-line: #d3deec;
+  --color-pilot-blue: #1a5db0;
+  --color-pilot-blue-hover: #144a90;
+  --color-pilot-blue-soft: #e3eefb;
+  --color-pilot-green: #3f8f3a;
+  --color-pilot-amber: #f6b324;
+  --color-pilot-dark: #123a78;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-pilot-bg);
+    color: var(--color-pilot-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Exact 100mm × 160mm portrait thermal label print rules */
+@page {
+  size: 100mm 160mm portrait;
+  margin: 3mm;
+}
+
+@media print {
+  html,
+  body {
+    width: 100mm !important;
+    min-width: 100mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 8pt !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-wrap {
+    width: 94mm !important;
+    max-width: 94mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-card {
+    width: 94mm !important;
+    max-width: 94mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .print-section {
+    width: 94mm !important;
+    min-height: 152mm !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .print-section:last-of-type {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .print-head {
+    text-align: center !important;
+    border-bottom: 1px solid #000000 !important;
+    padding-bottom: 2mm !important;
+    margin-bottom: 2mm !important;
+  }
+
+  .print-head-kicker {
+    font-size: 13pt !important;
+    font-weight: 700 !important;
+    margin: 0 0 1mm !important;
+    color: #000000 !important;
+    font-family: Arial, sans-serif !important;
+  }
+
+  .print-head-machine {
+    font-size: 9pt !important;
+    color: #000000 !important;
+    font-family: Arial, sans-serif !important;
+  }
+
+  .print-head-type {
+    display: inline-block !important;
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    margin: 1mm 0 0 !important;
+    background: none !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    font-family: Arial, sans-serif !important;
+  }
+
+  .print-summary {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 1.5mm !important;
+    margin: 2mm 0 !important;
+  }
+
+  .print-metric {
+    min-width: 0 !important;
+    padding: 1.5mm !important;
+    border: 1px solid #777777 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-metric-label {
+    font-size: 7pt !important;
+    color: #000000 !important;
+    display: block !important;
+  }
+
+  .print-metric-value {
+    font-size: 10pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    font-family: Arial, sans-serif !important;
+  }
+
+  .print-cons-title {
+    font-size: 9pt !important;
+    font-weight: 700 !important;
+    margin: 2mm 0 1mm !important;
+    color: #000000 !important;
+    font-family: Arial, sans-serif !important;
+  }
+
+  .print-table {
+    width: 100% !important;
+    font-size: 6.5pt !important;
+    border-collapse: collapse !important;
+    table-layout: fixed !important;
+    margin-top: 1mm !important;
+  }
+
+  .print-table th,
+  .print-table td {
+    padding: 1.1mm 0.7mm !important;
+    border: 1px solid #777777 !important;
+    overflow-wrap: anywhere !important;
+    vertical-align: top !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .print-table th {
+    font-size: 6pt !important;
+    font-weight: 700 !important;
+  }
+
+  .print-table th:nth-child(1),
+  .print-table td:nth-child(1) {
+    width: 21% !important;
+  }
+
+  .print-table th:nth-child(2),
+  .print-table td:nth-child(2) {
+    width: 43% !important;
+  }
+
+  .print-table th:nth-child(3),
+  .print-table td:nth-child(3) {
+    width: 22% !important;
+    text-align: right !important;
+    font-weight: 400 !important;
+  }
+
+  .print-table th:nth-child(4),
+  .print-table td:nth-child(4) {
+    width: 14% !important;
+  }
+
+  .print-date {
+    font-size: 6pt !important;
+    margin-top: 2mm !important;
+    text-align: right !important;
+    color: #000000 !important;
+  }
+}
